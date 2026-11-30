@@ -13,6 +13,7 @@ import {
   restartCamera,
 } from "@/lib/api";
 import { Camera as CameraType } from "@/types";
+import { useNetwork } from "@/context/NetworkContext";
 import {
   Plus,
   Play,
@@ -45,6 +46,7 @@ const PRESET_IDS = ["cam-01", "cam-02", "gate-1", "entrance", "lobby-ptz", "dock
 
 export default function CameraManagerPage() {
   const queryClient = useQueryClient();
+  const { hostIp } = useNetwork();
   const [isProvisionModalOpen, setIsProvisionModalOpen] = useState(false);
   const [editingCamera, setEditingCamera] = useState<CameraType | null>(null);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
@@ -60,6 +62,9 @@ export default function CameraManagerPage() {
   const [bitrate, setBitrate] = useState(2048);
   const [overlayText, setOverlayText] = useState("");
   const [overlayFontSize, setOverlayFontSize] = useState(32);
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [username, setUsername] = useState("admin");
+  const [password, setPassword] = useState("Password123");
   const [provisionError, setProvisionError] = useState<string | null>(null);
 
   // Edit Form State
@@ -71,6 +76,9 @@ export default function CameraManagerPage() {
   const [editBitrate, setEditBitrate] = useState(2048);
   const [editOverlayText, setEditOverlayText] = useState("");
   const [editOverlayFontSize, setEditOverlayFontSize] = useState(32);
+  const [editAuthEnabled, setEditAuthEnabled] = useState(false);
+  const [editUsername, setEditUsername] = useState("admin");
+  const [editPassword, setEditPassword] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
 
   const { data: cameras = [], isLoading } = useQuery({
@@ -99,6 +107,9 @@ export default function CameraManagerPage() {
         overlay_enabled: true,
         overlay_custom_text: overlayText,
         overlay_font_size: overlayFontSize,
+        auth_enabled: authEnabled,
+        username: authEnabled ? username : "admin",
+        password: authEnabled ? password : "Password123",
       });
       setIsProvisionModalOpen(false);
       setName("");
@@ -106,6 +117,9 @@ export default function CameraManagerPage() {
       setIsCustomIdTouched(false);
       setOverlayText("");
       setOverlayFontSize(32);
+      setAuthEnabled(false);
+      setUsername("admin");
+      setPassword("Password123");
       queryClient.invalidateQueries({ queryKey: ["cameras"] });
     } catch (err: any) {
       setProvisionError(err.message || "Failed to create camera");
@@ -122,6 +136,9 @@ export default function CameraManagerPage() {
     setEditBitrate(cam.bitrate_kbps);
     setEditOverlayText(cam.overlay_custom_text || "");
     setEditOverlayFontSize(cam.overlay_font_size || 32);
+    setEditAuthEnabled(Boolean(cam.auth_enabled));
+    setEditUsername(cam.username || "admin");
+    setEditPassword(cam.password || "");
     setEditError(null);
   };
 
@@ -141,6 +158,9 @@ export default function CameraManagerPage() {
         bitrate_kbps: editBitrate,
         overlay_custom_text: editOverlayText,
         overlay_font_size: editOverlayFontSize,
+        auth_enabled: editAuthEnabled,
+        username: editUsername,
+        password: editPassword || undefined,
       });
       setEditingCamera(null);
       queryClient.invalidateQueries({ queryKey: ["cameras"] });
@@ -211,8 +231,8 @@ export default function CameraManagerPage() {
             const wsUrl =
               cam.ws_stream_url ||
               (typeof window !== "undefined"
-                ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000/ws/cameras/${cam.id}/stream`
-                : `ws://localhost:8000/ws/cameras/${cam.id}/stream`);
+                ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${hostIp}:8000/ws/cameras/${cam.id}/stream`
+                : `ws://${hostIp}:8000/ws/cameras/${cam.id}/stream`);
 
             return (
               <div key={cam.id} className="bg-card border border-border rounded-xl p-5 flex flex-col justify-between gap-4">
@@ -233,6 +253,12 @@ export default function CameraManagerPage() {
                             <Sparkles className="w-2.5 h-2.5 text-amber-400" />
                             Make Memorable
                           </button>
+                        )}
+                        {cam.auth_enabled && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 flex items-center gap-1 font-mono">
+                            <Shield className="w-2.5 h-2.5 text-indigo-400" />
+                            Auth ({cam.username})
+                          </span>
                         )}
                       </div>
                     </div>
@@ -480,19 +506,19 @@ export default function CameraManagerPage() {
                 <div className="text-slate-400 truncate">
                   <span className="text-slate-500">RTSP: </span>
                   <span className="text-primary font-semibold">
-                    rtsp://127.0.0.1:8554/cameras/<span className="text-cyan-400 font-bold underline">{previewId}</span>/main
+                    rtsp://{authEnabled && username ? `${username}:${password || "..."}@` : ""}{hostIp}:8554/cameras/<span className="text-cyan-400 font-bold underline">{previewId}</span>/main
                   </span>
                 </div>
                 <div className="text-slate-400 truncate">
                   <span className="text-slate-500">RTMP: </span>
                   <span className="text-amber-400 font-semibold">
-                    rtmp://127.0.0.1:1935/cameras/<span className="text-cyan-400 font-bold underline">{previewId}</span>/main
+                    rtmp://{hostIp}:1935/cameras/<span className="text-cyan-400 font-bold underline">{previewId}</span>/main
                   </span>
                 </div>
                 <div className="text-slate-400 truncate">
                   <span className="text-slate-500">WS: </span>
                   <span className="text-emerald-400 font-semibold">
-                    ws://localhost:8000/ws/cameras/<span className="text-cyan-400 font-bold underline">{previewId}</span>/stream
+                    ws://{hostIp}:8000/ws/cameras/<span className="text-cyan-400 font-bold underline">{previewId}</span>/stream
                   </span>
                 </div>
               </div>
@@ -536,6 +562,53 @@ export default function CameraManagerPage() {
                     className="w-full bg-slate-950 border border-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
+              </div>
+
+              {/* RTSP / ONVIF Authentication Config */}
+              <div className="p-3 bg-slate-900/60 rounded-lg border border-border flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-primary" />
+                    <div>
+                      <span className="text-xs font-bold text-white block">RTSP / ONVIF Authentication</span>
+                      <span className="text-[11px] text-muted-foreground">Require username & password for RTSP stream</span>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={authEnabled}
+                      onChange={(e) => setAuthEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                  </label>
+                </div>
+
+                {authEnabled && (
+                  <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-800">
+                    <div>
+                      <label className="block text-[11px] text-muted-foreground mb-1">Username</label>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="admin"
+                        className="w-full bg-slate-950 border border-border rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-muted-foreground mb-1">Password</label>
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Password123"
+                        className="w-full bg-slate-950 border border-border rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -662,19 +735,19 @@ export default function CameraManagerPage() {
                 <div className="text-slate-400 truncate">
                   <span className="text-slate-500">RTSP: </span>
                   <span className="text-primary font-semibold">
-                    rtsp://127.0.0.1:8554/cameras/<span className="text-cyan-400 font-bold underline">{editPreviewId}</span>/main
+                    rtsp://{editAuthEnabled && editUsername ? `${editUsername}:${editPassword || "..."}@` : ""}{hostIp}:8554/cameras/<span className="text-cyan-400 font-bold underline">{editPreviewId}</span>/main
                   </span>
                 </div>
                 <div className="text-slate-400 truncate">
                   <span className="text-slate-500">RTMP: </span>
                   <span className="text-amber-400 font-semibold">
-                    rtmp://127.0.0.1:1935/cameras/<span className="text-cyan-400 font-bold underline">{editPreviewId}</span>/main
+                    rtmp://{hostIp}:1935/cameras/<span className="text-cyan-400 font-bold underline">{editPreviewId}</span>/main
                   </span>
                 </div>
                 <div className="text-slate-400 truncate">
                   <span className="text-slate-500">WS: </span>
                   <span className="text-emerald-400 font-semibold">
-                    ws://localhost:8000/ws/cameras/<span className="text-cyan-400 font-bold underline">{editPreviewId}</span>/stream
+                    ws://{hostIp}:8000/ws/cameras/<span className="text-cyan-400 font-bold underline">{editPreviewId}</span>/stream
                   </span>
                 </div>
               </div>
@@ -718,6 +791,53 @@ export default function CameraManagerPage() {
                     className="w-full bg-slate-950 border border-border rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
+              </div>
+
+              {/* RTSP / ONVIF Authentication Config */}
+              <div className="p-3 bg-slate-900/60 rounded-lg border border-border flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-primary" />
+                    <div>
+                      <span className="text-xs font-bold text-white block">RTSP / ONVIF Authentication</span>
+                      <span className="text-[11px] text-muted-foreground">Require username & password for RTSP stream</span>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editAuthEnabled}
+                      onChange={(e) => setEditAuthEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                  </label>
+                </div>
+
+                {editAuthEnabled && (
+                  <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-800">
+                    <div>
+                      <label className="block text-[11px] text-muted-foreground mb-1">Username</label>
+                      <input
+                        type="text"
+                        value={editUsername}
+                        onChange={(e) => setEditUsername(e.target.value)}
+                        placeholder="admin"
+                        className="w-full bg-slate-950 border border-border rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-muted-foreground mb-1">Password</label>
+                      <input
+                        type="password"
+                        value={editPassword}
+                        onChange={(e) => setEditPassword(e.target.value)}
+                        placeholder="Leave blank to keep existing password"
+                        className="w-full bg-slate-950 border border-border rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

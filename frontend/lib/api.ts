@@ -4,14 +4,50 @@ export type { Camera, TestRun, StreamStats, VideoSource, VideoSourceProbeResult 
 
 const API_BASE = "/api/v1";
 
+export interface NetworkInterface {
+  name: string;
+  type: string;
+  ip: string;
+  is_primary: boolean;
+}
+
+export interface NetworkInfo {
+  primary_ip: string;
+  advertised_host: string;
+  interface_type: string;
+  interface_name: string;
+  interfaces: NetworkInterface[];
+}
+
+let cachedHostIp: string | null = null;
+
+export function setCachedHostIp(ip: string | null) {
+  cachedHostIp = ip;
+}
+
+export function getCachedHostIp(): string | null {
+  return cachedHostIp;
+}
+
+export async function fetchNetworkInfo(): Promise<NetworkInfo> {
+  const res = await fetch(`${API_BASE}/system/network`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch network info");
+  const data: NetworkInfo = await res.json();
+  const resolved = data.advertised_host || data.primary_ip;
+  if (resolved) {
+    cachedHostIp = resolved;
+  }
+  return data;
+}
+
 function normalizeCameraUrls(cam: Camera): Camera {
   if (typeof window === "undefined") return cam;
-  const currentHost = window.location.hostname;
-  if (!currentHost) return cam;
+  const targetHost = cachedHostIp || window.location.hostname;
+  if (!targetHost) return cam;
 
   const replaceHost = (url?: string) => {
     if (!url) return url;
-    return url.replace("://127.0.0.1:", `://${currentHost}:`).replace("://localhost:", `://${currentHost}:`);
+    return url.replace("://127.0.0.1:", `://${targetHost}:`).replace("://localhost:", `://${targetHost}:`);
   };
 
   return {
@@ -21,6 +57,7 @@ function normalizeCameraUrls(cam: Camera): Camera {
     snapshot_url: replaceHost(cam.snapshot_url) || cam.snapshot_url,
     hls_url: replaceHost(cam.hls_url) || cam.hls_url,
     webrtc_url: replaceHost(cam.webrtc_url) || cam.webrtc_url,
+    ws_stream_url: replaceHost(cam.ws_stream_url) || cam.ws_stream_url,
   };
 }
 

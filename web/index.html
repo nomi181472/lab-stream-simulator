@@ -610,9 +610,18 @@
         <button class="view-btn active" id="view-grid-btn">Multi-Camera Grid</button>
         <button class="view-btn" id="view-single-btn">Single Focus</button>
       </div>
-      <div class="osd-clock-banner">
-        <span>STATION CLOCK:</span>
-        <span id="live-master-clock">--:--:--</span>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="status-pill" id="network-pill" style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-color); font-family: var(--font-mono); font-size: 12px;">
+          <span id="network-type-badge" style="color: var(--accent-cyan); font-weight: 700;">HOST</span>
+          <span id="network-ip-text" style="color: var(--text-primary);">Detecting...</span>
+          <button id="refresh-ip-btn" title="Re-check Wi-Fi / Ethernet IP" style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+            &#x21bb; Refresh IP
+          </button>
+        </div>
+        <div class="osd-clock-banner">
+          <span>STATION CLOCK:</span>
+          <span id="live-master-clock">--:--:--</span>
+        </div>
       </div>
     </div>
 
@@ -658,12 +667,41 @@
       }
     ];
 
-    const host = window.location.hostname || "localhost";
+    let host = window.location.hostname || "localhost";
     let CHANNELS = FALLBACK_CHANNELS;
     let channelsReady = false;
     let rtspPort = 8554;
     let webrtcPort = 8889;
     let hlsPort = 8888;
+
+    async function loadNetworkInfo(showFeedback = false) {
+      const btn = document.getElementById("refresh-ip-btn");
+      const typeEl = document.getElementById("network-type-badge");
+      const ipEl = document.getElementById("network-ip-text");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch("/api/network", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data.primary_ip) {
+          host = data.primary_ip;
+        }
+        if (typeEl) typeEl.textContent = (data.interface_type || "HOST").toUpperCase();
+        if (ipEl) ipEl.textContent = host;
+        if (showFeedback) {
+          showToast(`Network updated (${data.interface_type || "Host"}): ${host}`);
+        }
+      } catch (err) {
+        host = window.location.hostname || "localhost";
+        if (typeEl) typeEl.textContent = "HOST";
+        if (ipEl) ipEl.textContent = host;
+        if (showFeedback) {
+          showToast(`Using fallback host: ${host}`);
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
 
     // Load the authoritative channel/port list from the server
     async function loadChannels() {
@@ -988,9 +1026,16 @@
       showToast("Reconnected all camera streams");
     });
 
+    document.getElementById("refresh-ip-btn").addEventListener("click", async () => {
+      await loadNetworkInfo(true);
+      if (channelsReady) {
+        renderGrid();
+      }
+    });
+
     // Boot
     window.addEventListener("DOMContentLoaded", async () => {
-      await loadChannels();
+      await Promise.all([loadChannels(), loadNetworkInfo(false)]);
       renderGrid();
     });
   </script>

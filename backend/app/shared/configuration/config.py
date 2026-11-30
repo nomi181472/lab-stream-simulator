@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     WS_DISCOVERY_ENABLED: bool = True
     WS_DISCOVERY_PORT: int = 3702
     WS_DISCOVERY_MULTICAST_GROUP: str = "239.255.255.250"
-    ADVERTISED_HOST: str = "127.0.0.1"
+    ADVERTISED_HOST: str = "auto"
 
     # Proxy
     ENABLE_FRONTEND_PROXY: Optional[bool] = None

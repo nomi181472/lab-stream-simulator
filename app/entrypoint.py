@@ -173,6 +173,21 @@ def start_web_dashboard(web_dir: Path, port: int, api_payload: Optional[Dict[str
             if self.path.split("?", 1)[0].rstrip("/") == "/api/channels":
                 self._send_json(channels_json)
                 return
+            if self.path.split("?", 1)[0].rstrip("/") == "/api/network":
+                try:
+                    from backend.app.shared.network import detect_host_network
+                    net_info = detect_host_network()
+                except Exception:
+                    hosts = [h for h in get_additional_hosts() if h not in ("localhost", "127.0.0.1")]
+                    primary_ip = hosts[0] if hosts else "127.0.0.1"
+                    net_info = {
+                        "primary_ip": primary_ip,
+                        "interface_type": "Network" if primary_ip != "127.0.0.1" else "Loopback",
+                        "interface_name": "default",
+                        "interfaces": [{"name": "default", "type": "Network", "ip": primary_ip, "is_primary": True}],
+                    }
+                self._send_json(json.dumps(net_info).encode("utf-8"))
+                return
             if self.path.startswith("/api/delay"):
                 import time
                 time.sleep(3.5)

@@ -5,8 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchCameras } from '@/lib/api';
 import { Video, Copy, Check } from 'lucide-react';
 import { useWebSocket } from '@/hooks/useWebSocket';
+import { useNetwork } from '@/context/NetworkContext';
 
 export default function WebSocketPage() {
+  const { hostIp } = useNetwork();
   const { isConnected, events, clearEvents, sendPing } = useWebSocket();
   const [filterType, setFilterType] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -91,7 +93,7 @@ export default function WebSocketPage() {
             </p>
           </div>
           <span className="text-xs font-mono text-cyan-400 bg-slate-950 px-2.5 py-1 rounded border border-slate-800 self-start sm:self-auto">
-            ws://localhost:8000/ws/cameras/{'{camera_id}'}/stream
+            ws://{hostIp}:8000/ws/cameras/{'{camera_id}'}/stream
           </span>
         </div>
 
@@ -102,7 +104,7 @@ export default function WebSocketPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {cameras.map((cam) => {
-              const wsUrl = cam.ws_stream_url || (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000/ws/cameras/${cam.id}/stream` : `ws://localhost:8000/ws/cameras/${cam.id}/stream`);
+              const wsUrl = cam.ws_stream_url || (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${hostIp}:8000/ws/cameras/${cam.id}/stream` : `ws://${hostIp}:8000/ws/cameras/${cam.id}/stream`);
               return (
                 <div key={cam.id} className="bg-slate-950/80 border border-slate-800/80 rounded-lg p-3.5 flex flex-col gap-2.5">
                   <div className="flex items-center justify-between">

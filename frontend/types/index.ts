@@ -31,6 +31,7 @@ export interface Camera {
   auth_enabled: boolean;
   auth_required?: boolean;
   username: string;
+  password?: string;
   overlay_enabled: boolean;
   timestamp_overlay_enabled?: boolean;
   overlay_format: string;

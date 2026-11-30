@@ -1,9 +1,23 @@
 "use client";
 
-import { Activity, Radio, Video, ExternalLink, ShieldCheck, Terminal } from "lucide-react";
+import { useState } from "react";
+import { Video, ExternalLink, Terminal, Wifi, Cable, RefreshCw, Copy, Check } from "lucide-react";
 import Link from "next/link";
+import { useNetwork } from "@/context/NetworkContext";
 
 export default function Navbar() {
+  const { hostIp, interfaceType, interfaceName, isRefreshing, refreshNetwork } = useNetwork();
+  const [copiedIp, setCopiedIp] = useState(false);
+
+  const handleCopyIp = () => {
+    if (!hostIp) return;
+    navigator.clipboard.writeText(hostIp);
+    setCopiedIp(true);
+    setTimeout(() => setCopiedIp(false), 1800);
+  };
+
+  const isWifi = interfaceType.toLowerCase().includes("wi-fi") || interfaceType.toLowerCase().includes("wifi");
+
   return (
     <header className="h-16 border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-xl sticky top-0 z-50 flex items-center justify-between px-6 transition-all">
       {/* Brand & Version */}
@@ -26,8 +40,35 @@ export default function Navbar() {
 
       {/* Protocol Listeners & Realtime Status */}
       <div className="flex items-center gap-3">
+        {/* Host LAN IP & Refresh Button */}
+        <div
+          className="flex items-center gap-2 text-xs font-mono bg-slate-900/90 px-2.5 py-1.5 rounded-xl border border-slate-800 text-slate-200 shadow-inner"
+          title={interfaceName ? `Interface: ${interfaceName} (${interfaceType})` : "Host Network IP"}
+        >
+          <span className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-semibold">
+            {isWifi ? <Wifi className="w-3 h-3 text-cyan-400" /> : <Cable className="w-3 h-3 text-emerald-400" />}
+            <span className="hidden md:inline">{interfaceType}</span>
+          </span>
+          <button
+            onClick={handleCopyIp}
+            className="flex items-center gap-1.5 text-cyan-300 hover:text-white transition-colors px-1"
+            title="Copy Host IP Address"
+          >
+            <span className="font-bold">{hostIp}</span>
+            {copiedIp ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-slate-400" />}
+          </button>
+          <button
+            onClick={refreshNetwork}
+            disabled={isRefreshing}
+            title="Re-check Wi-Fi / Ethernet IP"
+            className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition-all disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3 h-3 ${isRefreshing ? "animate-spin text-cyan-400" : ""}`} />
+          </button>
+        </div>
+
         {/* Protocol Hub Status Badges */}
-        <div className="hidden lg:flex items-center gap-2 text-xs font-mono bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-800 text-slate-300 shadow-inner">
+        <div className="hidden xl:flex items-center gap-2 text-xs font-mono bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-800 text-slate-300 shadow-inner">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span className="font-semibold text-[11px]">ONVIF :3702</span>
@@ -44,13 +85,13 @@ export default function Navbar() {
 
         {/* Swagger Docs Shortcut */}
         <a
-          href="http://localhost:8000/docs"
+          href={`http://${hostIp}:8000/docs`}
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-850 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-300 hover:text-white transition-all shadow-sm"
         >
           <Terminal className="w-3.5 h-3.5 text-indigo-400" />
-          <span>API Swagger</span>
+          <span className="hidden sm:inline">API Swagger</span>
           <ExternalLink className="w-3 h-3 text-slate-500" />
         </a>
 

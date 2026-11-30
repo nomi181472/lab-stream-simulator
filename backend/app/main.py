@@ -18,7 +18,7 @@ from backend.app.features.cameras.router import router as cameras_router
 from backend.app.features.cameras.models import CameraModel
 from backend.app.features.cameras.schemas import CameraCreate
 from backend.app.features.cameras.service import camera_service
-from backend.app.features.observability.router import router as observability_router
+from backend.app.features.observability.router import router as observability_router, system_router
 from backend.app.features.onvif.router import router as onvif_router
 from backend.app.features.onvif.ws_discovery import ws_discovery_server
 from backend.app.features.rtmp.router import router as rtmp_router
@@ -135,7 +135,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="StreamLab",
     description="Multi-Protocol IP Camera Simulator & Interoperability Lab",
-    version="1.0.10",
+    version="1.0.11",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc",
@@ -159,6 +159,7 @@ api_v1.include_router(snapshots_router)
 api_v1.include_router(rtsp_router)
 api_v1.include_router(rtmp_router)
 api_v1.include_router(test_runs_router)
+api_v1.include_router(system_router)
 
 app.mount("/api/v1", api_v1)
 

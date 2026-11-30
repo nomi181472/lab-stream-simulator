@@ -2,6 +2,9 @@
 
 All notable changes to the StreamLab project are documented in this file.
 
+## [1.0.11] - 2026-11-30
+- feat(network): runtime host LAN IP auto-detection (Wi-Fi/Ethernet) with one-click refresh button in UI
+
 ## [1.0.10] - 2026-11-10
 - fix(asyncio): prevent WinError 64 (ERROR_NETNAME_DELETED) on client reconnects/reloads from closing server listening socket and causing connection refused
 

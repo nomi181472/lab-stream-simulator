@@ -150,7 +150,8 @@ class OnvifSoapHandler:
         op_elem = body[0]
         op_name = op_elem.tag.split("}")[-1]
 
-        host = cam.hostname or settings.ADVERTISED_HOST
+        from backend.app.shared.network import get_advertised_host
+        host = get_advertised_host(cam.hostname)
 
         # Route operations
         if op_name == "GetDeviceInformation":

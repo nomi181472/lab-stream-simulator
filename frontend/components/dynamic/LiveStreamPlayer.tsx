@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import { Camera } from "@/types";
+import { useNetwork } from "@/context/NetworkContext";
 import { Play, Square, RefreshCw, AlertCircle, Eye, Radio, Copy, Check } from "lucide-react";
 
 interface LiveStreamPlayerProps {
@@ -14,6 +15,7 @@ interface LiveStreamPlayerProps {
 }
 
 export default function LiveStreamPlayer({ camera, onStart, onStop, onRestart }: LiveStreamPlayerProps) {
+  const { hostIp } = useNetwork();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [snapshotKey, setSnapshotKey] = useState(Date.now());
   const [useHls, setUseHls] = useState(false);
@@ -23,8 +25,8 @@ export default function LiveStreamPlayer({ camera, onStart, onStop, onRestart }:
   const wsUrl =
     camera.ws_stream_url ||
     (typeof window !== "undefined"
-      ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000/ws/cameras/${camera.id}/stream`
-      : `ws://localhost:8000/ws/cameras/${camera.id}/stream`);
+      ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${hostIp}:8000/ws/cameras/${camera.id}/stream`
+      : `ws://${hostIp}:8000/ws/cameras/${camera.id}/stream`);
 
   useEffect(() => {
     let hls: Hls | null = null;
@@ -32,9 +34,10 @@ export default function LiveStreamPlayer({ camera, onStart, onStop, onRestart }:
 
     const resolveHost = (url: string) => {
       if (typeof window === "undefined" || !url) return url;
+      const target = hostIp || window.location.hostname;
       return url
-        .replace("://127.0.0.1:", `://${window.location.hostname}:`)
-        .replace("://localhost:", `://${window.location.hostname}:`);
+        .replace("://127.0.0.1:", `://${target}:`)
+        .replace("://localhost:", `://${target}:`);
     };
 
     if (camera.status === "running") {
@@ -80,8 +83,8 @@ export default function LiveStreamPlayer({ camera, onStart, onStop, onRestart }:
               src={`${
                 typeof window !== "undefined" && camera.snapshot_url
                   ? camera.snapshot_url
-                      .replace("://127.0.0.1:", `://${window.location.hostname}:`)
-                      .replace("://localhost:", `://${window.location.hostname}:`)
+                      .replace("://127.0.0.1:", `://${hostIp || window.location.hostname}:`)
+                      .replace("://localhost:", `://${hostIp || window.location.hostname}:`)
                   : camera.snapshot_url
               }?t=${snapshotKey}`}
               alt={camera.name}

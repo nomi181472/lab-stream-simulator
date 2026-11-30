@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { VideoSource, VideoSourceProbeResult } from "@/types";
 import { formatBytes } from "@/lib/utils";
+import { useNetwork } from "@/context/NetworkContext";
 import {
   Film,
   RefreshCw,
@@ -27,6 +28,7 @@ import {
 
 export default function VideoSourcesPage() {
   const queryClient = useQueryClient();
+  const { hostIp } = useNetwork();
   const [scanDirectory, setScanDirectory] = useState("");
   const [scanStatusMessage, setScanStatusMessage] = useState<string | null>(null);
   const [deleteStatusMessage, setDeleteStatusMessage] = useState<string | null>(null);
@@ -118,8 +120,8 @@ export default function VideoSourcesPage() {
 
   const wsStreamTemplate =
     typeof window !== "undefined"
-      ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000/ws/cameras/{camera_id}/stream`
-      : "ws://localhost:8000/ws/cameras/{camera_id}/stream";
+      ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${hostIp}:8000/ws/cameras/{camera_id}/stream`
+      : `ws://${hostIp}:8000/ws/cameras/{camera_id}/stream`;
 
   const handleCopyWsTemplate = () => {
     navigator.clipboard.writeText(wsStreamTemplate);

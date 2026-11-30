@@ -40,8 +40,10 @@ def slugify_camera_id(text: str) -> str:
 
 class CameraService:
     def _build_urls(self, cam: CameraModel) -> Dict[str, str]:
+        from backend.app.shared.network import get_advertised_host
+
         auth_prefix = f"{cam.username}:{cam.password}@" if (cam.auth_enabled and cam.username and cam.password) else ""
-        host = cam.hostname or settings.ADVERTISED_HOST
+        host = get_advertised_host(cam.hostname)
 
         rtsp_url = f"rtsp://{auth_prefix}{host}:{settings.RTSP_PORT}/{cam.rtsp_path}"
         rtmp_url = f"rtmp://{host}:{settings.RTMP_PORT}/{cam.rtmp_path}"

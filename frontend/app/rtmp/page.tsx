@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { Camera, getCameras, getRtmpStats, StreamStats } from '@/lib/api';
+import { useNetwork } from '@/context/NetworkContext';
 
 export default function RtmpPage() {
+  const { hostIp } = useNetwork();
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [stats, setStats] = useState<StreamStats[]>([]);
@@ -50,7 +52,7 @@ export default function RtmpPage() {
     fetchStats();
     const interval = setInterval(fetchStats, 5000);
     return () => clearInterval(interval);
-  }, [selectedCameraId]);
+  }, [selectedCameraId, hostIp]);
 
   const safeCams = Array.isArray(cameras) ? cameras : [];
   const safeStats = Array.isArray(stats) ? stats : [];
@@ -199,7 +201,7 @@ export default function RtmpPage() {
                 <div>
                   <span className="text-slate-400 block mb-1">WebSocket Video Stream:</span>
                   {(() => {
-                    const wsUrl = selectedCamera.ws_stream_url || (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000/ws/cameras/${selectedCamera.id}/stream` : `ws://localhost:8000/ws/cameras/${selectedCamera.id}/stream`);
+                    const wsUrl = selectedCamera.ws_stream_url || (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${hostIp}:8000/ws/cameras/${selectedCamera.id}/stream` : `ws://${hostIp}:8000/ws/cameras/${selectedCamera.id}/stream`);
                     return (
                       <div className="flex items-center gap-2">
                         <input

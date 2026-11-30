@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Camera, getCameras, getRtspStats, StreamStats } from '@/lib/api';
+import { useNetwork } from '@/context/NetworkContext';
 
 const LiveStreamPlayer = dynamic(
   () => import('@/components/dynamic/LiveStreamPlayer').then(mod => mod.LiveStreamPlayer),
@@ -10,6 +11,7 @@ const LiveStreamPlayer = dynamic(
 );
 
 export default function RtspPage() {
+  const { hostIp } = useNetwork();
   const [cameras, setCameras] = useState<Camera[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const [stats, setStats] = useState<StreamStats[]>([]);
@@ -58,7 +60,7 @@ export default function RtspPage() {
     fetchStats();
     const interval = setInterval(fetchStats, 5000);
     return () => clearInterval(interval);
-  }, [selectedCameraId]);
+  }, [selectedCameraId, hostIp]);
 
   const safeCams = Array.isArray(cameras) ? cameras : [];
   const safeStats = Array.isArray(stats) ? stats : [];
@@ -182,7 +184,7 @@ export default function RtspPage() {
                 <div className="flex justify-between py-1 border-b border-slate-700/40">
                   <span className="text-slate-400">WebSocket:</span>
                   {(() => {
-                    const wsUrl = selectedCamera.ws_stream_url || (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.hostname}:8000/ws/cameras/${selectedCamera.id}/stream` : `ws://localhost:8000/ws/cameras/${selectedCamera.id}/stream`);
+                    const wsUrl = selectedCamera.ws_stream_url || (typeof window !== "undefined" ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${hostIp}:8000/ws/cameras/${selectedCamera.id}/stream` : `ws://${hostIp}:8000/ws/cameras/${selectedCamera.id}/stream`);
                     return (
                       <button
                         onClick={() => copyToClipboard(wsUrl)}

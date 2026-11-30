@@ -43,7 +43,8 @@ class WSDiscoveryProtocol(asyncio.DatagramProtocol):
         msg_id_elem = root.find(".//{*}MessageID")
         relates_to = msg_id_elem.text if msg_id_elem is not None else f"urn:uuid:{uuid.uuid4()}"
 
-        host = settings.ADVERTISED_HOST
+        from backend.app.shared.network import get_advertised_host
+        host = get_advertised_host()
         xaddr = f"http://{host}:{settings.API_PORT}/onvif/device_service"
 
         scopes = (

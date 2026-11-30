@@ -59,3 +59,17 @@ async def readiness_probe(db: AsyncSession = Depends(get_db_session)):
         status_code=status_code,
         media_type="application/json",
     )
+
+
+system_router = APIRouter(prefix="/system", tags=["System"])
+
+
+@system_router.get("/network")
+async def get_network_info():
+    """Detect active host LAN IP and interface type (Wi-Fi / Ethernet) at runtime."""
+    from backend.app.shared.network import detect_host_network, get_advertised_host
+
+    info = detect_host_network()
+    info["advertised_host"] = get_advertised_host()
+    return info
+
