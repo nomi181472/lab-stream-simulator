@@ -2,6 +2,10 @@
 
 All notable changes to the StreamLab project are documented in this file.
 
+## [1.0.12] - 2026-12-08
+- fix(subprocesses): cross-platform binary lookup and specific exception handling in `SubprocessManager`
+- docs(readme): refine project description and architecture design principle
+
 ## [1.0.11] - 2026-11-30
 - feat(network): runtime host LAN IP auto-detection (Wi-Fi/Ethernet) with one-click refresh button in UI
 
