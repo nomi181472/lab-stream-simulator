@@ -2,7 +2,7 @@
 ; Creates a single StreamLab-Setup-1.0.0.exe installer for Windows
 
 #define MyAppName "StreamLab"
-#define MyAppVersion "1.0.12"
+#define MyAppVersion "1.0.13"
 #define MyAppPublisher "StreamLab Open Source"
 #define MyAppURL "https://github.com/botonetics/streamlab"
 #define MyAppExeName "StreamLab.exe"

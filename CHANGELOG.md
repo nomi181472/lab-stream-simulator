@@ -2,6 +2,9 @@
 
 All notable changes to the StreamLab project are documented in this file.
 
+## [1.0.13] - 2026-12-08
+- chore(release): trigger release build for cross-platform binary lookup and README updates
+
 ## [1.0.12] - 2026-12-08
 - fix(subprocesses): cross-platform binary lookup and specific exception handling in `SubprocessManager`
 - docs(readme): refine project description and architecture design principle
