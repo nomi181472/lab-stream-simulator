@@ -31,9 +31,13 @@ def download_mediamtx(target_platform: str):
         raise ValueError(f"Unsupported platform: {target_platform}")
 
     print(f"[1/3] Querying latest MediaMTX release for pattern '{asset_pattern}'...")
+    api_headers = {"User-Agent": "StreamLab-Release-Automation"}
+    github_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if github_token:
+        api_headers["Authorization"] = f"Bearer {github_token}"
     req = urllib.request.Request(
         "https://api.github.com/repos/bluenviron/mediamtx/releases/latest",
-        headers={"User-Agent": "StreamLab-Release-Automation"}
+        headers=api_headers,
     )
     with urllib.request.urlopen(req) as resp:
         release = json.loads(resp.read().decode())
@@ -48,12 +52,15 @@ def download_mediamtx(target_platform: str):
         raise RuntimeError(f"Could not find asset matching '{asset_pattern}' in release {release.get('tag_name')}")
 
     print(f"[2/3] Downloading asset '{target_asset['name']}' from API endpoint...")
+    download_headers = {
+        "User-Agent": "StreamLab-Release-Automation",
+        "Accept": "application/octet-stream",
+    }
+    if github_token:
+        download_headers["Authorization"] = f"Bearer {github_token}"
     download_req = urllib.request.Request(
         target_asset["url"],
-        headers={
-            "User-Agent": "StreamLab-Release-Automation",
-            "Accept": "application/octet-stream"
-        }
+        headers=download_headers,
     )
 
     with urllib.request.urlopen(download_req) as resp:

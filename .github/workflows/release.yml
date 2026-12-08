@@ -45,6 +45,8 @@ jobs:
 
       - name: Ensure MediaMTX Windows Binary Exists
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if (-not (Test-Path "bin\mediamtx.exe")) {
             python scripts/download_mediamtx.py windows
@@ -162,6 +164,8 @@ jobs:
           pip install pyinstaller pystray pillow email-validator
 
       - name: Download Linux MediaMTX Binary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 scripts/download_mediamtx.py linux
           echo "Verified MediaMTX Linux binary:"
