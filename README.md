@@ -1,9 +1,6 @@
 # StreamLab — Multi-Protocol IP Camera Simulator & Interoperability Lab
 
-StreamLab is an enterprise-grade virtual IP camera simulator, streaming testbed, and protocol compliance lab built with **Python (FastAPI)**, **Next.js (App Router, TypeScript)**, **MediaMTX**, **FFmpeg**, and automated cross-language verification suites in **six independent programming languages** (**Python, Node.js/TypeScript, Go, Dart, C#/.NET, and Kotlin**).
-
-> [!IMPORTANT]
-> **Zero Mock Tolerance Policy**: StreamLab does not return fake protocol responses, hardcoded metrics, or simulated video streams. Every video frame is rendered through real FFmpeg instances, transmitted via MediaMTX, exposed via WSDL-compliant ONVIF SOAP 1.2 services, and inspected using genuine client libraries.
+StreamLab is a self-hosted virtual IP camera simulator for testing NVR/VMS integrations, streaming testbed, and protocol compliance lab built with **Python (FastAPI)**, **Next.js (App Router, TypeScript)**, **MediaMTX**, **FFmpeg**, and automated cross-language verification suites in **six independent programming languages** (**Python, Node.js/TypeScript, Go, Dart, C#/.NET, and Kotlin**).
 
 ---
 
@@ -26,6 +23,8 @@ StreamLab is an enterprise-grade virtual IP camera simulator, streaming testbed,
 ---
 
 ## Architecture Overview
+
+**Design principle:** All streams originate from real FFmpeg processes publishing into MediaMTX; protocol responses are generated from live state, not fixtures.
 
 ```mermaid
 flowchart TD

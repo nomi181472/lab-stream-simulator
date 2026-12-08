@@ -46,17 +46,17 @@ async def safe_close_process(proc: Optional[asyncio.subprocess.Process], timeout
                 try:
                     proc.kill()
                     await asyncio.wait_for(proc.wait(), timeout=1.0)
-                except Exception:
-                    pass
-            except Exception:
-                pass
+                except (OSError, asyncio.TimeoutError, ProcessLookupError) as exc:
+                    logger.debug(f"Process kill cleanup failed: {exc}")
+            except OSError as exc:
+                logger.debug(f"Process terminate failed: {exc}")
     finally:
         transport = getattr(proc, "_transport", None)
         if transport is not None and not transport.is_closing():
             try:
                 transport.close()
-            except Exception:
-                pass
+            except OSError as exc:
+                logger.debug(f"Transport close failed: {exc}")
 
 
 class SubprocessManager:
@@ -79,8 +79,8 @@ class SubprocessManager:
                 if res.status_code in (200, 401):
                     logger.info("MediaMTX is already running externally.")
                     return
-        except Exception:
-            pass
+        except httpx.HTTPError as exc:
+            logger.debug(f"External MediaMTX probe failed: {exc}")
 
         mediamtx_bin = self.find_binary("mediamtx")
         config_file = str(settings.PROJECT_ROOT / "config" / "mediamtx" / "mediamtx.yml")
@@ -103,8 +103,8 @@ class SubprocessManager:
                     if res.status_code == 200:
                         logger.info("MediaMTX server started and verified ready.")
                         return
-            except Exception:
-                pass
+            except httpx.HTTPError as exc:
+                logger.debug(f"MediaMTX health check attempt failed: {exc}")
         logger.warning("MediaMTX started but health check timed out.")
 
     def find_binary(self, name: str) -> str:
@@ -123,12 +123,20 @@ class SubprocessManager:
             candidates.extend([
                 rf"C:\Program Files\ffmpeg\bin\{exe_name}",
                 rf"C:\ffmpeg\bin\{exe_name}",
-                rf"C:\Users\noman\AppData\Local\Programs\ffmpeg\bin\{exe_name}",
+                rf"C:\ProgramData\chocolatey\bin\{exe_name}",
+                str(Path.home() / "scoop" / "shims" / exe_name),
             ])
+            local_app_data = os.environ.get("LOCALAPPDATA")
+            if local_app_data:
+                candidates.extend([
+                    str(Path(local_app_data) / "Programs" / "ffmpeg" / "bin" / exe_name),
+                    str(Path(local_app_data) / "Microsoft" / "WinGet" / "Links" / exe_name),
+                ])
         else:
             candidates.extend([
                 f"/usr/local/bin/{name}",
                 f"/usr/bin/{name}",
+                f"/opt/homebrew/bin/{name}",
             ])
 
         for c in candidates:
@@ -136,8 +144,8 @@ class SubprocessManager:
                 if not is_windows and not os.access(c, os.X_OK):
                     try:
                         os.chmod(c, os.stat(c).st_mode | 0o755)
-                    except Exception:
-                        pass
+                    except OSError as exc:
+                        logger.debug(f"Could not chmod {c}: {exc}")
                 if is_windows or os.access(c, os.X_OK):
                     return str(Path(c).resolve())
             found = shutil.which(c)
@@ -149,7 +157,12 @@ class SubprocessManager:
         if found:
             return str(Path(found).resolve())
 
-        raise FileNotFoundError(f"Binary '{name}' not found. Please ensure it is installed or placed in bin/.")
+        install_hint = (
+            "Install via 'winget install Gyan.FFmpeg' or place it in bin/."
+            if is_windows
+            else "Install via your package manager (e.g. 'apt install ffmpeg' or 'brew install ffmpeg') or place it in bin/."
+        )
+        raise FileNotFoundError(f"Binary '{name}' not found. {install_hint}")
 
     def find_font(self) -> Optional[str]:
         """Locate a usable TrueType font for FFmpeg drawtext."""
