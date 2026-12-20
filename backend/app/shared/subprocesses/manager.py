@@ -252,7 +252,7 @@ class SubprocessManager:
                 err_msg = stderr.decode(errors="replace").strip() if stderr else ""
                 info.last_error = err_msg or f"Exited with code {return_code}"
                 logger.warning(
-                    f"Camera process {info.camera_id} exited with code {return_code}: {info.last_error[:200]}",
+                    f"Camera process {info.camera_id} exited with code {return_code}: {info.last_error[-500:]}",
                     extra={"camera_id": info.camera_id},
                 )
 

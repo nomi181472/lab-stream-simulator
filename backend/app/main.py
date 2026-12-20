@@ -9,7 +9,7 @@ from backend.app.shared.patch_windows import patch_windows_asyncio
 patch_windows_asyncio()
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import update
 
@@ -28,6 +28,7 @@ from backend.app.features.test_runs.router import router as test_runs_router
 from backend.app.features.video_sources.router import router as video_sources_router
 from backend.app.features.video_sources.service import video_source_service
 from backend.app.features.websocket.router import router as websocket_router
+from backend.app.features.research.router import router as research_router
 from backend.app.shared.configuration.config import settings
 from backend.app.shared.database.database import async_session_maker, init_db
 from backend.app.shared.logging.logger import get_logger
@@ -150,6 +151,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    client_ip = request.headers.get("x-forwarded-for") or (request.client.host if request.client else "unknown")
+    client_port = request.client.port if request.client else "-"
+    user_agent = request.headers.get("user-agent", "-")
+    try:
+        response = await call_next(request)
+        logger.info(
+            f'{client_ip}:{client_port} - "{request.method} {request.url.path}" {response.status_code} ({user_agent})'
+        )
+        return response
+    except Exception:
+        logger.exception(
+            f'Unhandled error from {client_ip}:{client_port} - "{request.method} {request.url.path}" ({user_agent})'
+        )
+        raise
+
 # Mount REST API v1
 api_v1 = FastAPI(title="StreamLab REST API v1")
 api_v1.include_router(auth_router)
@@ -160,6 +179,7 @@ api_v1.include_router(rtsp_router)
 api_v1.include_router(rtmp_router)
 api_v1.include_router(test_runs_router)
 api_v1.include_router(system_router)
+api_v1.include_router(research_router)
 
 app.mount("/api/v1", api_v1)
 
