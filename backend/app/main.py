@@ -28,7 +28,6 @@ from backend.app.features.test_runs.router import router as test_runs_router
 from backend.app.features.video_sources.router import router as video_sources_router
 from backend.app.features.video_sources.service import video_source_service
 from backend.app.features.websocket.router import router as websocket_router
-from backend.app.features.research.router import router as research_router
 from backend.app.shared.configuration.config import settings
 from backend.app.shared.database.database import async_session_maker, init_db
 from backend.app.shared.logging.logger import get_logger
@@ -179,7 +178,6 @@ api_v1.include_router(rtsp_router)
 api_v1.include_router(rtmp_router)
 api_v1.include_router(test_runs_router)
 api_v1.include_router(system_router)
-api_v1.include_router(research_router)
 
 app.mount("/api/v1", api_v1)
 

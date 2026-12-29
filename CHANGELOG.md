@@ -2,6 +2,10 @@
 
 All notable changes to the StreamLab project are documented in this file.
 
+## [1.0.16] - 2026-12-29
+- fix(release): remove untracked `research` router import from `backend/app/main.py` that caused `ModuleNotFoundError` in packaged `StreamLab.exe`
+- chore(release): bump version metadata from 1.0.13 to 1.0.16 (includes prior `v1.0.14` CI fix and `v1.0.15` SQLite NullPool/logging changes)
+
 ## [1.0.13] - 2026-12-08
 - chore(release): trigger release build for cross-platform binary lookup and README updates
 
